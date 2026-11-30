@@ -16,7 +16,7 @@ func runListCommand(ctx context.Context, cli *CLI) error {
 		return fmt.Errorf("failed to create SecretManager client: %w", err)
 	}
 	secOp := sm.NewSecretOp(client, cli.Secret.VaultID)
-	res, err := secOp.List(ctx)
+	res, err := secOp.List(ctx, nil, nil)
 	if err != nil {
 		return fmt.Errorf("failed to list secrets: %w", err)
 	}

@@ -6,7 +6,6 @@ import (
 
 	"github.com/Songmu/prompter"
 	sm "github.com/sacloud/sacloud-sdk-go/api/secretmanager"
-	v1 "github.com/sacloud/sacloud-sdk-go/api/secretmanager/apis/v1"
 )
 
 type DeleteCommand struct {
@@ -29,9 +28,7 @@ func runDeleteCommand(ctx context.Context, cli *CLI) error {
 		return fmt.Errorf("failed to create SecretManager client: %w", err)
 	}
 	secOp := sm.NewSecretOp(client, cli.Secret.VaultID)
-	if err := secOp.Delete(ctx, v1.DeleteSecret{
-		Name: cmd.Name,
-	}); err != nil {
+	if err := secOp.Delete(ctx, cmd.Name); err != nil {
 		return fmt.Errorf("failed to delete secret: %w", err)
 	}
 	return nil

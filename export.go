@@ -11,7 +11,6 @@ import (
 	"strings"
 	"syscall"
 
-	sm "github.com/sacloud/sacloud-sdk-go/api/secretmanager"
 	v1 "github.com/sacloud/sacloud-sdk-go/api/secretmanager/apis/v1"
 )
 
@@ -25,17 +24,13 @@ func ExportEnvs(ctx context.Context, vaultID string, names []string) (map[string
 	if err != nil {
 		return nil, fmt.Errorf("failed to create SecretManager client: %w", err)
 	}
-	secOp := sm.NewSecretOp(client, vaultID)
 	envs := make(map[string]string)
 	for _, np := range names {
 		name, version, isJSON, prefix, err := parseNameParam(np)
 		if err != nil {
 			return nil, err
 		}
-		res, err := secOp.Unveil(ctx, v1.Unveil{
-			Name:    name,
-			Version: optVersion(version),
-		})
+		res, err := unveil(ctx, client, vaultID, name, optVersion(version))
 		if err != nil {
 			return nil, fmt.Errorf("failed to get secret: %w", err)
 		}
@@ -101,6 +96,19 @@ func parseVersionString(s string) (int, error) {
 		}
 		return int(v), nil
 	}
+}
+
+// unveil fetches a secret value. It calls the generated client directly rather
+// than SecretAPI.Unveil, because the latter omits Version for the latest
+// version while the API is known to accept an explicit null (see optVersion).
+func unveil(ctx context.Context, client *v1.Client, vaultID, name string, version v1.OptNilInt) (*v1.UnveilResponse, error) {
+	res, err := client.UnveilSecret(ctx, &v1.WrappedUnveilRequest{
+		Secret: v1.UnveilRequest{Name: name, Version: version},
+	}, v1.UnveilSecretParams{VaultResourceID: vaultID})
+	if err != nil {
+		return nil, err
+	}
+	return &res.Secret, nil
 }
 
 // optVersion converts a version number into v1.OptNilInt for Unveil requests.
