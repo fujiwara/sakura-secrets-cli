@@ -8,7 +8,6 @@ import (
 
 	jsonnet "github.com/google/go-jsonnet"
 	"github.com/google/go-jsonnet/ast"
-	sm "github.com/sacloud/sacloud-sdk-go/api/secretmanager"
 	v1 "github.com/sacloud/sacloud-sdk-go/api/secretmanager/apis/v1"
 )
 
@@ -57,8 +56,7 @@ func unveilSecret(ctx context.Context, vaultID, nameWithVersion string) (string,
 	if err != nil {
 		return "", fmt.Errorf("secret: failed to create client: %w", err)
 	}
-	secOp := sm.NewSecretOp(client, vaultID)
-	result, err := secOp.Unveil(ctx, v1.Unveil{Name: name, Version: version})
+	result, err := unveil(ctx, client, vaultID, name, version)
 	if err != nil {
 		return "", fmt.Errorf("secret: failed to unveil %q: %w", nameWithVersion, err)
 	}

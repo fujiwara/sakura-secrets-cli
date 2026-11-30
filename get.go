@@ -3,9 +3,6 @@ package sscli
 import (
 	"context"
 	"fmt"
-
-	sm "github.com/sacloud/sacloud-sdk-go/api/secretmanager"
-	v1 "github.com/sacloud/sacloud-sdk-go/api/secretmanager/apis/v1"
 )
 
 type GetCommand struct {
@@ -34,11 +31,7 @@ func runGetCommand(ctx context.Context, cli *CLI) error {
 		version = cmd.SecretVersion
 	}
 
-	secOp := sm.NewSecretOp(client, cli.Secret.VaultID)
-	res, err := secOp.Unveil(ctx, v1.Unveil{
-		Name:    name,
-		Version: optVersion(version),
-	})
+	res, err := unveil(ctx, client, cli.Secret.VaultID, name, optVersion(version))
 	if err != nil {
 		return fmt.Errorf("failed to get secret: %w", err)
 	}

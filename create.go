@@ -7,7 +7,6 @@ import (
 	"os"
 
 	sm "github.com/sacloud/sacloud-sdk-go/api/secretmanager"
-	v1 "github.com/sacloud/sacloud-sdk-go/api/secretmanager/apis/v1"
 )
 
 type CreateCommand struct {
@@ -32,7 +31,7 @@ func runCreateCommand(ctx context.Context, cli *CLI) error {
 	}
 
 	secOp := sm.NewSecretOp(client, cli.Secret.VaultID)
-	res, err := secOp.Create(ctx, v1.CreateSecret{
+	res, err := secOp.Create(ctx, sm.CreateSecretParams{
 		Name:  cmd.Name,
 		Value: value,
 	})

@@ -1,6 +1,10 @@
 package sscli
 
 import (
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 )
 
@@ -131,5 +135,44 @@ func TestParseNameParam(t *testing.T) {
 				t.Errorf("parseNameParam(%q) prefix = %q, want %q", tt.input, prefix, tt.wantPrefix)
 			}
 		})
+	}
+}
+
+// TestUnveilRequestVersion checks the wire format of the Version field:
+// the API rejects 0, so the latest version must be requested with null.
+func TestUnveilRequestVersion(t *testing.T) {
+	var body string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		body = string(b)
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"is_ok":true,"Secret":{"Name":"foo","Version":3,"Value":"bar"}}`)
+	}))
+	defer srv.Close()
+	t.Setenv("SAKURA_ENDPOINTS_SECRETMANAGER", srv.URL)
+	t.Setenv("SAKURA_ACCESS_TOKEN", "dummy")
+	t.Setenv("SAKURA_ACCESS_TOKEN_SECRET", "dummy")
+
+	client, err := newSMClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		version int
+		want    string
+	}{
+		{0, `{"Secret":{"Name":"foo","Version":null}}`},
+		{3, `{"Secret":{"Name":"foo","Version":3}}`},
+	} {
+		res, err := unveil(t.Context(), client, "test-vault", "foo", optVersion(tt.version))
+		if err != nil {
+			t.Fatalf("unveil(version=%d): %v", tt.version, err)
+		}
+		if res.Value != "bar" {
+			t.Errorf("unveil(version=%d) value = %q, want %q", tt.version, res.Value, "bar")
+		}
+		if body != tt.want {
+			t.Errorf("unveil(version=%d) request body = %s, want %s", tt.version, body, tt.want)
+		}
 	}
 }

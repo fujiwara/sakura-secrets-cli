@@ -162,7 +162,7 @@ func createSecret(t *testing.T, vaultID, name, value string) {
 		t.Fatal(err)
 	}
 	secOp := sm.NewSecretOp(client, vaultID)
-	if _, err := secOp.Create(ctx, v1.CreateSecret{Name: name, Value: value}); err != nil {
+	if _, err := secOp.Create(ctx, sm.CreateSecretParams{Name: name, Value: value}); err != nil {
 		t.Fatal(err)
 	}
 }
